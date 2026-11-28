@@ -8,7 +8,9 @@ shopping events of a headless storefront to Shopify Analytics, so they appear
 in the Shopify admin's reports next to the orders placed in Shopify's checkout.
 It is built on Shopify's Hydrogen React SDK, `@shopify/hydrogen-react`, an
 optional peer dependency. The SDK lists React, React DOM and Vite as peer
-dependencies, so install them too if your storefront does not use them:
+dependencies, so install them too if your storefront does not use them.
+ConsentLayer imports only the SDK's analytics modules, which do not load React
+in the browser:
 
 ```bash
 pnpm add @shopify/hydrogen-react
@@ -134,9 +136,11 @@ Allow the domain events are posted to in `connect-src`: your `shopDomain`, or
 <details>
 <summary>Why it is not in the script tag</summary>
 
-The script-tag build bundles every provider's code, and Hydrogen React depends
-on React. Replacing the SDK with ConsentLayer's own sender would remove that
-dependency, at the cost of following Monorail's unstable protocol by hand; it
-is listed on the [roadmap](/guides/roadmap/#under-consideration).
+The script-tag build loads vendor SDKs from their CDN. Hydrogen React's only
+browser script is the whole SDK, which expects React on the page, so the
+script tag would have to bundle Shopify's analytics modules for every site
+instead. Replacing the SDK with ConsentLayer's own sender would avoid that, at
+the cost of following Monorail's unstable protocol by hand; it is listed on the
+[roadmap](/guides/roadmap/#under-consideration).
 
 </details>

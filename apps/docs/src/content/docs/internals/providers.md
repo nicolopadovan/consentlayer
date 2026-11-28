@@ -270,8 +270,9 @@ marketing consent.
 ## Shopify Analytics
 
 `shopify({ shopId, currency, shopDomain?, storefrontId?, language?, salesChannel?, tokens?, defer?, events? })`
-from `consentlayer/providers/shopify`. `@shopify/hydrogen-react` is imported
-dynamically in `load`. A numeric `shopId` is turned into
+from `consentlayer/providers/shopify`. Only the SDK's
+`@shopify/hydrogen-react/analytics` and `@shopify/hydrogen-react/analytics-constants`
+modules are imported, dynamically in `load`, so React is never loaded. A numeric `shopId` is turned into
 `gid://shopify/Shop/<id>`.
 
 | Hook        | Behavior                                                                                                                                                  |

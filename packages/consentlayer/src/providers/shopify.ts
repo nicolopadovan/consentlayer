@@ -1,4 +1,3 @@
-import type * as HydrogenReact from '@shopify/hydrogen-react'
 import type { ShopifyAnalytics, ShopifyAnalyticsProduct, ShopifyPageViewPayload } from '@shopify/hydrogen-react'
 import { definePlugin, skippedPlugin } from '../core/plugin'
 import type {
@@ -11,7 +10,8 @@ import type {
   StandardEvents,
 } from '../core/types'
 
-type Sdk = typeof HydrogenReact
+type Sdk = typeof import('@shopify/hydrogen-react/analytics') &
+  typeof import('@shopify/hydrogen-react/analytics-constants')
 
 /** Shopify's visitor and session tokens, as the `X-Shopify-UniqueToken` and `X-Shopify-VisitToken` headers return them. */
 export type ShopifyTokens = {
@@ -173,7 +173,10 @@ export function shopify(options: ShopifyOptions) {
     requiredConsent: 'analytics',
     defer: options.defer,
     async load() {
-      ready = import('@shopify/hydrogen-react')
+      ready = Promise.all([
+        import('@shopify/hydrogen-react/analytics'),
+        import('@shopify/hydrogen-react/analytics-constants'),
+      ]).then(([analytics, constants]) => ({ ...analytics, ...constants }))
       await ready
     },
     async page(page, ctx) {

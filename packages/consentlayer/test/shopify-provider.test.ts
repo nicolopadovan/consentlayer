@@ -6,7 +6,7 @@ import { shopify, type ShopifyOptions } from '../src/providers/shopify'
 import { checkPlugin } from '../src/testing'
 
 const imported = vi.hoisted(() => vi.fn())
-vi.mock('@shopify/hydrogen-react', async (importOriginal) => {
+vi.mock('@shopify/hydrogen-react/analytics', async (importOriginal) => {
   imported()
   return importOriginal()
 })
