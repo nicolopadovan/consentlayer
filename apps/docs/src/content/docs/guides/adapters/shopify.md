@@ -49,3 +49,7 @@ On a headless storefront the adapter loads Shopify's script from
 `cdn.shopify.com` itself. Its URL is also returned by
 `getShopifyCustomerPrivacyScriptUrl()`, exported from the same entry point,
 for a Content Security Policy or a preload hint.
+
+To send a headless storefront's page views and shopping events to Shopify
+Analytics, use the [`shopify()` provider](/guides/providers/shopify/). It reads
+the session tokens from the Customer Privacy API this adapter loads.

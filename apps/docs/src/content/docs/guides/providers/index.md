@@ -25,6 +25,7 @@ Each provider is a named export of its own entry point,
 | [Google Tag Manager](/guides/providers/gtm/)      | `gtm()` from `consentlayer/providers/gtm`                     | `'none'`, or `requiredConsent`                 | `containerId`       |
 | [PostHog](/guides/providers/posthog/)             | `posthog()` from `consentlayer/providers/posthog`             | `'none'`; `analytics` with `cookieless: false` | `apiKey`            |
 | [Sentry](/guides/providers/sentry/)               | `sentry()` from `consentlayer/providers/sentry`               | `'none'`                                       | `dsn`               |
+| [Shopify Analytics](/guides/providers/shopify/)   | `shopify()` from `consentlayer/providers/shopify`             | `analytics`                                    | `shopId`            |
 | [Contentsquare](/guides/providers/contentsquare/) | `contentsquare()` from `consentlayer/providers/contentsquare` | `analytics`                                    | `tagId`             |
 | [Vercel Analytics](/guides/providers/vercel/)     | `vercel()` from `consentlayer/providers/vercel`               | `'none'`                                       | `trackEvent`        |
 | [TikTok Pixel](/guides/providers/tiktok/)         | `tiktok()` from `consentlayer/providers/tiktok`               | `marketing`                                    | `pixelId`           |
@@ -34,7 +35,7 @@ Each provider is a named export of its own entry point,
 | [Hotjar (deprecated)](/guides/providers/hotjar/)  | `hotjar()` from `consentlayer/providers/hotjar`               | `analytics`                                    | `siteId`, `version` |
 
 The ID options of GA4, Meta, GTM, TikTok, Google Ads, LinkedIn, Clarity,
-PostHog, Sentry, Contentsquare and Hotjar may be `undefined` or empty: the provider is then turned off, and with
+PostHog, Sentry, Shopify, Contentsquare and Hotjar may be `undefined` or empty: the provider is then turned off, and with
 `debug: true` it logs `[consentlayer] <id> is off: <option> is not set.` when
 `createAnalytics()` creates the instance in the browser. Pass `process.env`
 values directly instead of guarding each provider. String IDs are trimmed
@@ -73,7 +74,7 @@ Event names follow GA4 and each provider translates them to its own; see
 
 ## Loading SDKs later
 
-`posthog()`, `sentry()`, `googleAds()`, `linkedin()` and `clarity()` accept
+`posthog()`, `sentry()`, `shopify()`, `googleAds()`, `linkedin()` and `clarity()` accept
 `defer`, which postpones loading the SDK or script until after its consent
 requirement is met. A [custom plugin](/internals/plugins/)
 can set the same `defer` field.

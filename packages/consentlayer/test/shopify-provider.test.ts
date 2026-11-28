@@ -28,7 +28,9 @@ const lastEvents = () => requests().at(-1)?.events ?? []
 const custom = (events: Sent[]) => {
   const payload = events.find((event) => event.schema_id.startsWith('custom_storefront'))?.payload
   const products = payload?.products
-  return Array.isArray(products) ? { ...payload, products: products.map((line): unknown => JSON.parse(line as string)) } : payload
+  return Array.isArray(products)
+    ? { ...payload, products: products.map((line): unknown => JSON.parse(line as string)) }
+    : payload
 }
 
 const start = async (plugin = shopify(options), consent = analyticsOnly, onError?: (error: AnalyticsError) => void) => {

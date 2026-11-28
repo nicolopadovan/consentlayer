@@ -114,9 +114,11 @@ export function shopify(options: ShopifyOptions) {
   }
 
   const send = (sdk: Sdk, event: ShopifyAnalytics, ctx: PluginContext, scope: AnalyticsErrorScope) => {
-    sdk.sendShopifyAnalytics(event, options.shopDomain).catch((cause: unknown) =>
-      ctx.emitError({ scope, message: `Sending ${event.eventName} to Shopify failed`, cause }),
-    )
+    sdk
+      .sendShopifyAnalytics(event, options.shopDomain)
+      .catch((cause: unknown) =>
+        ctx.emitError({ scope, message: `Sending ${event.eventName} to Shopify failed`, cause }),
+      )
   }
 
   const toShopifyEvent = (sdk: Sdk, event: AnalyticsEventPayload, ctx: PluginContext): ShopifyAnalytics | undefined => {
