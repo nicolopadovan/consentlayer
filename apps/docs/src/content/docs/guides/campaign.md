@@ -58,5 +58,6 @@ the providers that send that URL:
 | [Google Analytics 4](/guides/providers/ga4/), [Google Ads](/guides/providers/google-ads/)                      | Full. gtag.js sends the URL as `page_location`, from which GA4 reads the campaign. |
 | [Google Tag Manager](/guides/providers/gtm/)                                                                   | In the `page_location` of the `page_view` pushed to the data layer.                |
 | [PostHog](/guides/providers/posthog/)                                                                          | In `$current_url` only. PostHog reads its `utm_*` properties from the address bar. |
+| [Shopify Analytics](/guides/providers/shopify/)                                                                | In the page view's URL and query string.                                           |
 | Server destinations                                                                                            | In the event's `url`.                                                              |
 | Meta Pixel, TikTok Pixel, LinkedIn Insight Tag, Microsoft Clarity, Hotjar, Contentsquare, Vercel Web Analytics | None. These read the address bar themselves, or send only the path.                |

@@ -22,7 +22,7 @@ return value and the errors it throws. Options are optional unless marked
 | [`consentlayer/tanstack-start`](#consentlayertanstack-start) | `AnalyticsProvider` for TanStack Router                                                                                                                                    |
 | [`consentlayer/astro`](#consentlayerastro)                   | `consentLayer`                                                                                                                                                             |
 | [`consentlayer/angular`](#consentlayerangular)               | `provideConsentLayer`, `injectAnalytics`, `injectConsent`, `injectConsentController`, `provideMetaPixelNoscript`, `provideGtmNoscript`                                     |
-| [`consentlayer/providers/*`](#consentlayerproviders)         | `ga4`, `gtm`, `meta`, `posthog`, `sentry`, `contentsquare`, `hotjar`, `vercel`, `tiktok`                                                                                   |
+| [`consentlayer/providers/*`](#consentlayerproviders)         | `ga4`, `gtm`, `meta`, `posthog`, `sentry`, `shopify`, `contentsquare`, `hotjar`, `vercel`, `tiktok`                                                                        |
 | [`consentlayer/adapters/*`](#consentlayeradapters)           | `shopifyCustomerPrivacy`, `tcf`, `googleConsentMode`                                                                                                                       |
 | [`consentlayer/auto-tracking`](#autotracking)                | `autoTracking`                                                                                                                                                             |
 | [`consentlayer/banner`](#consentlayerbanner)                 | `mountBanner`, `BannerOptions`                                                                                                                                             |
@@ -1450,6 +1450,7 @@ Each provider is its own entry point, and each factory returns an
 | `gtm`           | `consentlayer/providers/gtm`           | `gtm`           | `'none'`, or the `requiredConsent` you pass             |
 | `posthog`       | `consentlayer/providers/posthog`       | `posthog`       | `'none'` when `cookieless`, else `analytics`            |
 | `sentry`        | `consentlayer/providers/sentry`        | `sentry`        | `'none'`                                                |
+| `shopify`       | `consentlayer/providers/shopify`       | `shopify`       | `analytics`                                             |
 | `contentsquare` | `consentlayer/providers/contentsquare` | `contentsquare` | `analytics`                                             |
 | `hotjar`        | `consentlayer/providers/hotjar`        | `hotjar`        | `analytics`                                             |
 | `vercel`        | `consentlayer/providers/vercel`        | `vercel`        | `'none'`                                                |
@@ -1567,6 +1568,31 @@ email.
 
 The options type is exported as `SentryOptions`. For server-side Sentry, see
 [`consentlayer/sentry/server`](#consentlayersentryserver).
+
+### `shopify(options)`
+
+Shopify Analytics for headless storefronts. Requires the optional peer
+dependency `@shopify/hydrogen-react`, imported after analytics consent. Sends
+page views as `PAGE_VIEW_2`, and `view_item`, `view_item_list`, `search` and
+`add_to_cart` as `PRODUCT_VIEW`, `COLLECTION_VIEW`, `SEARCH_VIEW` and
+`ADD_TO_CART`; other events are ignored. Not part of the script-tag build. See
+[Shopify Analytics](/guides/providers/shopify/).
+
+| Option         | Type                               | Default      | Description                                                                                        |
+| -------------- | ---------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `shopId`       | `string \| undefined`              |              | **Required.** `gid://shopify/Shop/<id>` or the numeric ID. `undefined` or `''` turns it off.       |
+| `currency`     | `CurrencyCode`                     |              | **Required.** The store's currency.                                                                |
+| `shopDomain`   | `string`                           |              | The domain events are posted to. Unset, Shopify's Monorail host.                                   |
+| `storefrontId` | `string`                           | `'0'`        | The storefront ID of the sales channel.                                                            |
+| `language`     | `LanguageCode`                     | `'en'`       | The language shown to the visitor.                                                                 |
+| `salesChannel` | `'headless' \| 'hydrogen'`         | `'headless'` | The sales channel the events are reported under.                                                   |
+| `tokens`       | `() => ShopifyTokens \| undefined` |              | Returns `{ uniqueToken?, visitToken? }`; a field left unset or empty is read by the SDK.           |
+| `defer`        | `LoadTiming`                       | `false`      | When to load the SDK. See [`AnalyticsPlugin`](#analyticsplugin).                                   |
+| `events`       | `string[] \| false`                | all events   | The event names sent; `false` sends none. An event whose `only` names the provider is always sent. |
+
+`options.providers.shopify` on an event accepts `cartId`, `customerId`,
+`collectionId`, `collectionHandle` and `canonicalUrl`. The types are exported
+as `ShopifyOptions`, `ShopifyTokens` and `ShopifyEventOverrides`.
 
 ### `contentsquare(options)`
 

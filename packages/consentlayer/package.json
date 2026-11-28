@@ -12,6 +12,7 @@
     "conversions-api",
     "posthog",
     "sentry",
+    "shopify",
     "nextjs",
     "react",
     "vue",
@@ -188,6 +189,10 @@
       "types": "./dist/providers/linkedin.d.ts",
       "import": "./dist/providers/linkedin.js"
     },
+    "./providers/shopify": {
+      "types": "./dist/providers/shopify.d.ts",
+      "import": "./dist/providers/shopify.js"
+    },
     "./adapters/google-consent-mode": {
       "types": "./dist/adapters/google-consent-mode.d.ts",
       "import": "./dist/adapters/google-consent-mode.js"
@@ -247,6 +252,7 @@
     "@angular/router": ">=20.0.0",
     "@sentry/browser": "^11.0.0",
     "@sentry/nextjs": "^11.0.0",
+    "@shopify/hydrogen-react": "^2026.4.4",
     "@solidjs/router": ">=0.16.0 <2.0.0",
     "@tanstack/react-router": "^1.29.0",
     "next": "^15.0.0 || ^16.0.0",
@@ -269,6 +275,9 @@
       "optional": true
     },
     "@sentry/nextjs": {
+      "optional": true
+    },
+    "@shopify/hydrogen-react": {
       "optional": true
     },
     "@solidjs/router": {
@@ -311,6 +320,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@sentry/browser": "^11.7.0",
     "@sentry/nextjs": "^11.7.0",
+    "@shopify/hydrogen-react": "^2026.4.6",
     "@size-limit/esbuild": "^14.2.0",
     "@size-limit/file": "^14.2.0",
     "@solidjs/router": "^1.0.0",

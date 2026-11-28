@@ -40,6 +40,7 @@ Providers receive `userId` under any consent they run with, and `email` and
 | Meta Pixel         | `meta`          | `marketing`                             | option                          | —       | —          |
 | PostHog            | `posthog`       | `none` (cookieless) or `analytics`      | —                               | option  | —          |
 | Sentry             | `sentry`        | `none`                                  | —                               | option  | —          |
+| Shopify Analytics  | `shopify`       | `analytics`                             | —                               | option  | —          |
 | Contentsquare      | `contentsquare` | `analytics`                             | —                               | —       | yes        |
 | Hotjar             | `hotjar`        | `analytics`                             | —                               | —       | yes        |
 | Vercel Analytics   | `vercel`        | `none`                                  | —                               | —       | —          |
@@ -265,6 +266,37 @@ Replay for errors; full session recording resumes on the next page load.
 
 **Personal data.** User ID with analytics consent; email with analytics and
 marketing consent.
+
+## Shopify Analytics
+
+`shopify({ shopId, currency, shopDomain?, storefrontId?, language?, salesChannel?, tokens?, defer?, events? })`
+from `consentlayer/providers/shopify`. Only the SDK's
+`@shopify/hydrogen-react/analytics` and `@shopify/hydrogen-react/analytics-constants`
+modules are imported, dynamically in `load`, so React is never loaded. A numeric `shopId` is turned into
+`gid://shopify/Shop/<id>`.
+
+| Hook        | Behavior                                                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requirement | `analytics`                                                                                                                                               |
+| `load`      | Imports the SDK.                                                                                                                                          |
+| `page`      | `sendShopifyAnalytics({ eventName: PAGE_VIEW_2, payload }, shopDomain)`                                                                                   |
+| `track`     | `view_item`, `view_item_list`, `search` and `add_to_cart` as `PRODUCT_VIEW`, `COLLECTION_VIEW`, `SEARCH_VIEW` and `ADD_TO_CART`; other events are ignored |
+| `identify`  | Not implemented. A customer ID is sent only as `customerId` in `options.providers.shopify`.                                                               |
+| `teardown`  | Not implemented. Nothing is sent after a withdrawal, because `page` and `track` run only with analytics consent.                                          |
+
+Every payload starts from `getClientBrowserParameters()`, with the URL, path
+and query from the page view (or the redacted address bar for events), the
+redacted referrer, and the title. The visitor and session tokens come from
+`tokens()` field by field, falling back to the values the SDK read from
+`Shopify.customerPrivacy` or the `_shopify_y` and `_shopify_s` cookies.
+`hasUserConsent` and `analyticsAllowed` are the analytics flag,
+`marketingAllowed` the marketing flag, and `saleOfDataAllowed` is `true` only
+with marketing consent and `sale_of_data` not `false`.
+
+Sends are not awaited: a failure is reported to `onError` with the scope
+`provider-page` or `provider-track`, and the SDK logs it to `console.error`.
+
+**Personal data.** The tokens, and a customer ID when you pass one.
 
 ## Contentsquare
 

@@ -71,6 +71,7 @@ export default defineConfig({
                 'guides/providers/clarity',
                 'guides/providers/posthog',
                 'guides/providers/sentry',
+                'guides/providers/shopify',
                 'guides/providers/contentsquare',
                 'guides/providers/vercel',
                 'guides/providers/hotjar',

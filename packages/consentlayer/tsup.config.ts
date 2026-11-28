@@ -41,6 +41,7 @@ export default defineConfig([
       'providers/linkedin': 'src/providers/linkedin.ts',
       'providers/posthog': 'src/providers/posthog.ts',
       'providers/sentry': 'src/providers/sentry.ts',
+      'providers/shopify': 'src/providers/shopify.ts',
       'adapters/shopify': 'src/adapters/shopify.ts',
       'adapters/tcf': 'src/adapters/tcf.ts',
       'adapters/google-consent-mode': 'src/adapters/google-consent-mode.ts',

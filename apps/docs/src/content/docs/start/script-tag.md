@@ -81,6 +81,10 @@ keys are the options of
 | `sentry`            | `sentry()`        | Loads Sentry from its CDN; see [PostHog and Sentry](#posthog-and-sentry).      |
 | `vercel`            | `vercel()`        | `trackEvent` defaults to `window.va`, set by the Vercel Analytics script.      |
 
+[`shopify()`](/guides/providers/shopify/) is available only from npm, because
+the Shopify SDK it is built on has no standalone browser script for its
+analytics modules.
+
 | Name in `adapters`  | Adapter                    | Notes                    |
 | ------------------- | -------------------------- | ------------------------ |
 | `googleConsentMode` | `googleConsentMode()`      |                          |

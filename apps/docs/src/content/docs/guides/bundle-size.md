@@ -35,8 +35,8 @@ separate entry, `consentlayer/auto-tracking`, bundled only when you import
 
 ## Load vendor SDKs on demand
 
-`posthog()` and `sentry()` load `posthog-js` and `@sentry/browser` with a
-dynamic `import()`, which your bundler splits into separate chunks, fetched
+`posthog()`, `sentry()` and `shopify()` load `posthog-js`, `@sentry/browser`
+and `@shopify/hydrogen-react` with a dynamic `import()`, which your bundler splits into separate chunks, fetched
 only when the provider loads. PostHog session recording, Sentry Session
 Replay and Sentry tracing are further chunks, fetched only when you turn them
 on.

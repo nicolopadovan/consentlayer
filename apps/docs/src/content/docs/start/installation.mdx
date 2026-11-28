@@ -60,10 +60,11 @@ ConsentLayer has no runtime dependencies.
 | Angular         | 20 or later, only for `consentlayer/angular` and `consentlayer/angular/banner`. The Angular Router is optional.                                                                                                             |
 | PostHog         | `posthog-js` 1.438 or later, only for `consentlayer/providers/posthog`.                                                                                                                                                     |
 | Sentry          | `@sentry/browser` 11 or later, only for `consentlayer/providers/sentry`; `@sentry/nextjs` 11 for `consentlayer/sentry/server` and `consentlayer/sentry/next`.                                                               |
+| Shopify         | `@shopify/hydrogen-react` 2026.4.4 or later, only for `consentlayer/providers/shopify`. It requires `react`, `react-dom` and `vite` as peers.                                                                               |
 | TypeScript      | 5.0 or later, with `moduleResolution` set to `bundler`, `node16` or `nodenext`.                                                                                                                                             |
 
-Every provider and consent adapter works with every framework binding and
-with the script tag.
+Every provider and consent adapter works with every framework binding, and
+all but `shopify()` work with the script tag.
 
 ## Optional peer dependencies
 
@@ -86,6 +87,7 @@ install and import yourself.
 | `consentlayer/angular`, `consentlayer/angular/banner`                         | `@angular/core`, `@angular/router`             |
 | `consentlayer/providers/posthog`                                              | `posthog-js`                                   |
 | `consentlayer/providers/sentry`                                               | `@sentry/browser`                              |
+| `consentlayer/providers/shopify`                                              | `@shopify/hydrogen-react`                      |
 | `consentlayer/sentry/server`, `consentlayer/sentry/next`                      | `@sentry/nextjs`                               |
 
 ## Module format
@@ -98,33 +100,33 @@ features, such as Sentry Session Replay, are split into chunks that are
 loaded with dynamic `import()` when they are first needed. See
 [Reduce bundle size](/guides/bundle-size/).
 
-| Entry point                                              | Exports                                                                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `consentlayer`                                           | `createAnalytics`, `definePlugin`, storage helpers and core types                                              |
-| `consentlayer/react`                                     | `AnalyticsProvider`, hooks, `ErrorBoundary`, `MetaPixelNoscript`, `GtmNoscript`                                |
-| `consentlayer/next`                                      | `AnalyticsProvider` for Next.js, which tracks navigation itself                                                |
-| `consentlayer/tanstack-start`                            | `AnalyticsProvider` for TanStack Router, which tracks navigation itself                                        |
-| `consentlayer/vue`                                       | The `consentLayer` Vue plugin, composables, `MetaPixelNoscript` and `GtmNoscript`                              |
-| `consentlayer/nuxt`                                      | The Nuxt module, which sets up `consentlayer/vue` from a config file                                           |
-| `consentlayer/svelte`                                    | `consentLayer` for your root component, the `use*` functions, `MetaPixelNoscript` and `GtmNoscript`            |
-| `consentlayer/sveltekit`                                 | The same, with page views on SvelteKit navigation and `handleErrorWith`                                        |
-| `consentlayer/solid`                                     | `AnalyticsProvider`, hooks, `ErrorBoundary`, `MetaPixelNoscript`, `GtmNoscript`                                |
-| `consentlayer/solidstart`                                | The same, with page views on Solid Router navigation                                                           |
-| `consentlayer/angular`                                   | `provideConsentLayer`, the `inject*` functions, `provideMetaPixelNoscript` and `provideGtmNoscript`            |
-| `consentlayer/astro`                                     | `consentLayer`, which creates a consent controller and sends page views on Astro navigation                    |
-| `consentlayer/banner`                                    | `mountBanner` and the `BannerOptions` type: the ready-made banner for any controller                           |
-| `consentlayer/react/banner`                              | The `ConsentBanner` component for React and Next.js                                                            |
-| `consentlayer/vue/banner`                                | The `ConsentBanner` component for Vue and Nuxt                                                                 |
-| `consentlayer/svelte/banner`                             | The `consentBanner` action and `useConsentBanner`, for Svelte and SvelteKit                                    |
-| `consentlayer/solid/banner`                              | The `ConsentBanner` component for Solid and SolidStart                                                         |
-| `consentlayer/angular/banner`                            | `provideConsentBanner`                                                                                         |
-| `consentlayer/providers/<name>`                          | One provider factory: `ga4`, `gtm`, `meta`, `tiktok`, `posthog`, `sentry`, `contentsquare`, `hotjar`, `vercel` |
-| `consentlayer/adapters/<name>`                           | One consent adapter: `tcf`, `shopify`, `google-consent-mode`                                                   |
-| `consentlayer/ecommerce`                                 | `productParams`, `cartParams`, `orderParams`                                                                   |
-| `consentlayer/server`                                    | `createAnalyticsHandler`, `sendServerEvent`, `createConsentHandler`, `requestInfo`, consent stores             |
-| `consentlayer/server/<name>`                             | One server destination: `meta`, `tiktok`, `sgtm`, `ga4`                                                        |
-| `consentlayer/sentry/server`, `consentlayer/sentry/next` | Sentry configuration for Next.js                                                                               |
-| `consentlayer/testing`                                   | `checkPlugin`                                                                                                  |
+| Entry point                                              | Exports                                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `consentlayer`                                           | `createAnalytics`, `definePlugin`, storage helpers and core types                                                         |
+| `consentlayer/react`                                     | `AnalyticsProvider`, hooks, `ErrorBoundary`, `MetaPixelNoscript`, `GtmNoscript`                                           |
+| `consentlayer/next`                                      | `AnalyticsProvider` for Next.js, which tracks navigation itself                                                           |
+| `consentlayer/tanstack-start`                            | `AnalyticsProvider` for TanStack Router, which tracks navigation itself                                                   |
+| `consentlayer/vue`                                       | The `consentLayer` Vue plugin, composables, `MetaPixelNoscript` and `GtmNoscript`                                         |
+| `consentlayer/nuxt`                                      | The Nuxt module, which sets up `consentlayer/vue` from a config file                                                      |
+| `consentlayer/svelte`                                    | `consentLayer` for your root component, the `use*` functions, `MetaPixelNoscript` and `GtmNoscript`                       |
+| `consentlayer/sveltekit`                                 | The same, with page views on SvelteKit navigation and `handleErrorWith`                                                   |
+| `consentlayer/solid`                                     | `AnalyticsProvider`, hooks, `ErrorBoundary`, `MetaPixelNoscript`, `GtmNoscript`                                           |
+| `consentlayer/solidstart`                                | The same, with page views on Solid Router navigation                                                                      |
+| `consentlayer/angular`                                   | `provideConsentLayer`, the `inject*` functions, `provideMetaPixelNoscript` and `provideGtmNoscript`                       |
+| `consentlayer/astro`                                     | `consentLayer`, which creates a consent controller and sends page views on Astro navigation                               |
+| `consentlayer/banner`                                    | `mountBanner` and the `BannerOptions` type: the ready-made banner for any controller                                      |
+| `consentlayer/react/banner`                              | The `ConsentBanner` component for React and Next.js                                                                       |
+| `consentlayer/vue/banner`                                | The `ConsentBanner` component for Vue and Nuxt                                                                            |
+| `consentlayer/svelte/banner`                             | The `consentBanner` action and `useConsentBanner`, for Svelte and SvelteKit                                               |
+| `consentlayer/solid/banner`                              | The `ConsentBanner` component for Solid and SolidStart                                                                    |
+| `consentlayer/angular/banner`                            | `provideConsentBanner`                                                                                                    |
+| `consentlayer/providers/<name>`                          | One provider factory: `ga4`, `gtm`, `meta`, `tiktok`, `posthog`, `sentry`, `shopify`, `contentsquare`, `hotjar`, `vercel` |
+| `consentlayer/adapters/<name>`                           | One consent adapter: `tcf`, `shopify`, `google-consent-mode`                                                              |
+| `consentlayer/ecommerce`                                 | `productParams`, `cartParams`, `orderParams`                                                                              |
+| `consentlayer/server`                                    | `createAnalyticsHandler`, `sendServerEvent`, `createConsentHandler`, `requestInfo`, consent stores                        |
+| `consentlayer/server/<name>`                             | One server destination: `meta`, `tiktok`, `sgtm`, `ga4`                                                                   |
+| `consentlayer/sentry/server`, `consentlayer/sentry/next` | Sentry configuration for Next.js                                                                                          |
+| `consentlayer/testing`                                   | `checkPlugin`                                                                                                             |
 
 `consentlayer/react`, `consentlayer/react/banner` and `consentlayer/next` start
 with a `'use client'` directive, so you can import them from a React Server
@@ -184,6 +186,7 @@ does.
 | Shopify Customer Privacy | `https://cdn.shopify.com`                                                       | Your checkout domain in `connect-src`                                                                                          |
 | PostHog                  | Bundled from npm                                                                | `https://*.posthog.com` in `connect-src`; see [PostHog's CSP guide](https://posthog.com/docs/advanced/content-security-policy) |
 | Sentry                   | Bundled from npm                                                                | The ingest host of your DSN in `connect-src`; Session Replay also needs `worker-src 'self' blob:`                              |
+| Shopify Analytics        | Bundled from npm                                                                | Your `shopDomain`, or `https://monorail-edge.shopifysvc.com` when it is unset, in `connect-src`                                |
 | Vercel Analytics         | `'self'`                                                                        | `'self'`                                                                                                                       |
 
 Google's guide lists more hosts when Google Signals or Ads features are on, and
