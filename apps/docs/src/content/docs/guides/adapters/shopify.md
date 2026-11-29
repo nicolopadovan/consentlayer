@@ -84,6 +84,11 @@ the request completes, Shopify sets `consentStatus` to `'loaded'` and dispatches
 [`shopify()` provider](/guides/providers/shopify/#session-tokens) waits for
 before its first send.
 
+The `visitorConsentCollected` event that Shopify dispatches while ConsentLayer's
+own update is in flight is ignored, because it only echoes the choice that was
+just sent. The same event at any other time, such as from Shopify's own banner,
+is taken as a new choice.
+
 To send a headless storefront's page views and shopping events to Shopify
 Analytics, use the [`shopify()` provider](/guides/providers/shopify/). It reads
 the session tokens from the Customer Privacy API this adapter loads.

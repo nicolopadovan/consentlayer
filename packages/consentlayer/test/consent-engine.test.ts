@@ -326,6 +326,54 @@ describe('Shopify Customer Privacy sync', () => {
     engine.destroy()
   })
 
+  describe('the echo of our own update', () => {
+    const echo = { analyticsAllowed: true, marketingAllowed: false, preferencesAllowed: false, saleOfDataAllowed: true }
+    const collected = (detail: object) => document.dispatchEvent(new CustomEvent('visitorConsentCollected', { detail }))
+    const engineWith = (setTrackingConsent: (args: unknown, done?: () => void) => void) => {
+      const win = { Shopify: { customerPrivacy: { setTrackingConsent } } } as unknown as Window
+      const storage = createMemoryConsentStorage()
+      const changes = vi.spyOn(storage, 'write')
+      const engine = createConsentEngine({
+        storage,
+        adapters: [shopifyCustomerPrivacy({ loadFeature: false, window: win, document })],
+      })
+      return { engine, changes }
+    }
+
+    it('is not taken as a second choice', async () => {
+      const { engine, changes } = engineWith((_args, done) => {
+        collected(echo)
+        done?.()
+      })
+      await engine.setConsent({ preferences: false, analytics: true, marketing: false })
+      expect(changes).toHaveBeenCalledTimes(1)
+      engine.destroy()
+    })
+
+    it('does not hide a change Shopify reports at any other time', async () => {
+      const { engine, changes } = engineWith((_args, done) => done?.())
+      await engine.setConsent({ preferences: false, analytics: true, marketing: false })
+      collected({ ...echo, analyticsAllowed: false })
+      await vi.waitFor(() => expect(engine.getConsent()).toMatchObject({ analytics: false }))
+      expect(changes).toHaveBeenCalledTimes(2)
+      engine.destroy()
+    })
+
+    it('listens again after setTrackingConsent throws', async () => {
+      let fail = true
+      const { engine, changes } = engineWith((_args, done) => {
+        if (fail) throw new Error('boom')
+        done?.()
+      })
+      await engine.setConsent({ preferences: false, analytics: true, marketing: false })
+      fail = false
+      collected({ ...echo, analyticsAllowed: false })
+      await vi.waitFor(() => expect(engine.getConsent()).toMatchObject({ analytics: false }))
+      expect(changes).toHaveBeenCalledTimes(2)
+      engine.destroy()
+    })
+  })
+
   it('stays on the hosted-theme call while the storefront token is unset', async () => {
     const setTrackingConsent = vi.fn((_args: unknown, done?: () => void) => done?.())
     const win = { Shopify: { customerPrivacy: { setTrackingConsent } } } as unknown as Window
