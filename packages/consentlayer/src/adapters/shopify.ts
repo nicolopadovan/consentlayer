@@ -75,6 +75,8 @@ export function shopifyCustomerPrivacy(options: ShopifyCustomerPrivacyOptions = 
     })
   }
 
+  let applying = 0
+
   return {
     id: 'shopify-customer-privacy',
     async bootstrap() {
@@ -109,13 +111,19 @@ export function shopifyCustomerPrivacy(options: ShopifyCustomerPrivacyOptions = 
       }
       const customerPrivacy = win.Shopify?.customerPrivacy
       if (!customerPrivacy?.setTrackingConsent) return
-      await new Promise<void>((resolve, reject) => {
-        customerPrivacy.setTrackingConsent?.(args, (error) => (error ? reject(rejection(error)) : resolve()))
-      })
+      applying++
+      try {
+        await new Promise<void>((resolve, reject) => {
+          customerPrivacy.setTrackingConsent?.(args, (error) => (error ? reject(rejection(error)) : resolve()))
+        })
+      } finally {
+        applying--
+      }
     },
     subscribe(onConsent) {
       if (!doc) return () => undefined
       const handler = (event: Event) => {
+        if (applying) return
         const detail = (event as CustomEvent).detail as
           | {
               marketingAllowed?: boolean
