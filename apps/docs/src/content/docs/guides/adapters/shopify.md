@@ -3,6 +3,13 @@ title: Shopify Customer Privacy
 description: "shopifyCustomerPrivacy() keeps ConsentLayer and Shopify’s Customer Privacy API in agreement."
 ---
 
+:::note[Prerelease]
+The `version`, `asyncConsent` and `asyncVisitorState` options, and the handling
+of Shopify's echo described under [Storing the choice](#storing-the-choice), ship in
+ConsentLayer 1.6.0, which is in prerelease. Install it with
+`npm install consentlayer@next`.
+:::
+
 `shopifyCustomerPrivacy()` keeps the instance and Shopify's
 Customer Privacy API in agreement. When no choice is stored locally, it reads
 the visitor's existing choice from `Shopify.customerPrivacy.currentVisitorConsent()`
@@ -52,7 +59,10 @@ On a headless storefront the adapter loads Shopify's script from
 `cdn.shopify.com` itself. Its URL is also returned by
 `getShopifyCustomerPrivacyScriptUrl(version)`, exported from the same entry
 point, for a Content Security Policy or a preload hint. `version` defaults to
-`'0.2'`.
+`'0.2'`. Shopify's documentation for Liquid themes loads the
+API with version `'1.0'`; on a Liquid theme, follow
+[Shopify's Customer Privacy API documentation](https://shopify.dev/docs/api/customer-privacy)
+for the version to pass.
 
 ## Configuration
 
