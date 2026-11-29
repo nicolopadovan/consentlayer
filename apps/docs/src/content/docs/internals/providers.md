@@ -269,20 +269,21 @@ marketing consent.
 
 ## Shopify Analytics
 
-`shopify({ shopId, currency, shopDomain?, storefrontId?, language?, salesChannel?, tokens?, defer?, events? })`
+`shopify({ shopId, currency, shopDomain?, storefrontId?, language?, salesChannel?, tokens?, customerPrivacyTimeout?, defer?, events? })`
 from `consentlayer/providers/shopify`. Only the SDK's
 `@shopify/hydrogen-react/analytics` and `@shopify/hydrogen-react/analytics-constants`
 modules are imported, dynamically in `load`, so React is never loaded. A numeric `shopId` is turned into
 `gid://shopify/Shop/<id>`.
 
-| Hook        | Behavior                                                                                                                                                  |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Requirement | `analytics`                                                                                                                                               |
-| `load`      | Imports the SDK.                                                                                                                                          |
-| `page`      | `sendShopifyAnalytics({ eventName: PAGE_VIEW_2, payload }, shopDomain)`                                                                                   |
-| `track`     | `view_item`, `view_item_list`, `search` and `add_to_cart` as `PRODUCT_VIEW`, `COLLECTION_VIEW`, `SEARCH_VIEW` and `ADD_TO_CART`; other events are ignored |
-| `identify`  | Not implemented. A customer ID is sent only as `customerId` in `options.providers.shopify`.                                                               |
-| `teardown`  | Not implemented. Nothing is sent after a withdrawal, because `page` and `track` run only with analytics consent.                                          |
+| Hook        | Behavior                                                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requirement | `analytics`                                                                                                                                                       |
+| `load`      | Imports the SDK.                                                                                                                                                  |
+| `consent`   | Keeps the latest context, which a held send uses.                                                                                                                 |
+| `page`      | `sendShopifyAnalytics({ eventName: PAGE_VIEW_2, payload }, shopDomain)`, after the wait below.                                                                    |
+| `track`     | `view_item`, `view_item_list`, `search` and `add_to_cart` as `PRODUCT_VIEW`, `COLLECTION_VIEW`, `SEARCH_VIEW` and `ADD_TO_CART`; other events are ignored         |
+| `identify`  | Not implemented. A customer ID is sent only as `customerId` in `options.providers.shopify`.                                                                       |
+| `teardown`  | Cancels a wait that is still pending, which drops the held sends. Nothing is sent after a withdrawal, because `page` and `track` run only with analytics consent. |
 
 Every payload starts from `getClientBrowserParameters()`, with the URL, path
 and query from the page view (or the redacted address bar for events), the
@@ -292,6 +293,15 @@ redacted referrer, and the title. The visitor and session tokens come from
 `hasUserConsent` and `analyticsAllowed` are the analytics flag,
 `marketingAllowed` the marketing flag, and `saleOfDataAllowed` is `true` only
 with marketing consent and `sale_of_data` not `false`.
+
+The first `page` or `track` call creates one wait for the page lifecycle. It
+ends when `Shopify.customerPrivacy.consentStatus` is `'loaded'` (checked at once
+and when `consentTrackingApiLoaded` fires), when `visitorConsentCollected` fires
+on the document, when `customerPrivacyTimeout` (default `3000` ms) has passed or
+when `teardown` cancels it. `0` creates no wait. Calls made during the wait
+return at once and send afterwards, each with the latest consent and the tokens
+read at that moment, so the hooks never block other providers. The listeners and
+the timer are removed when the wait ends.
 
 Sends are not awaited: a failure is reported to `onError` with the scope
 `provider-page` or `provider-track`, and the SDK logs it to `console.error`.

@@ -34,17 +34,18 @@ available only from npm.
 
 ## Options
 
-| Option         | Type                                         | Default                 | Description                                                                                                                                                                                     |
-| -------------- | -------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shopId`       | `string \| undefined`                        | Required                | The shop ID, as `gid://shopify/Shop/<id>` or the numeric `<id>`. The Storefront API returns it as `shop { id }`. `undefined` or `''` turns the provider off.                                    |
-| `currency`     | `string`                                     | Required                | The store's ISO 4217 currency code, such as `'EUR'`.                                                                                                                                            |
-| `shopDomain`   | `string`                                     | Shopify's Monorail host | The domain events are posted to, at `/.well-known/shopify/monorail/unstable/produce_batch`, such as your checkout domain. Unset, events go to `monorail-edge.shopifysvc.com`, as Hydrogen does. |
-| `storefrontId` | `string`                                     | `'0'`                   | The storefront ID of your Hydrogen or Headless sales channel, which attributes the events to that channel.                                                                                      |
-| `language`     | `string`                                     | `'en'`                  | The language shown to the visitor, such as `'EN'`.                                                                                                                                              |
-| `salesChannel` | `'headless' \| 'hydrogen'`                   | `'headless'`            | The sales channel the events are reported under.                                                                                                                                                |
-| `tokens`       | `() => { uniqueToken?, visitToken? }`        | None                    | Returns the visitor and session tokens your site read itself. A field left unset or empty is read by the SDK. See [Session tokens](#session-tokens).                                            |
-| `defer`        | `false \| 'idle' \| 'interaction' \| number` | `false`                 | See [Loading SDKs later](/guides/providers/#loading-sdks-later).                                                                                                                                |
-| `events`       | `string[] \| false`                          | All events              | The event names `track()` sends to it; `false` sends none. See [Routing events](/guides/events/#routing-events).                                                                                |
+| Option                   | Type                                         | Default                 | Description                                                                                                                                                                                     |
+| ------------------------ | -------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shopId`                 | `string \| undefined`                        | Required                | The shop ID, as `gid://shopify/Shop/<id>` or the numeric `<id>`. The Storefront API returns it as `shop { id }`. `undefined` or `''` turns the provider off.                                    |
+| `currency`               | `string`                                     | Required                | The store's ISO 4217 currency code, such as `'EUR'`.                                                                                                                                            |
+| `shopDomain`             | `string`                                     | Shopify's Monorail host | The domain events are posted to, at `/.well-known/shopify/monorail/unstable/produce_batch`, such as your checkout domain. Unset, events go to `monorail-edge.shopifysvc.com`, as Hydrogen does. |
+| `storefrontId`           | `string`                                     | `'0'`                   | The storefront ID of your Hydrogen or Headless sales channel, which attributes the events to that channel.                                                                                      |
+| `language`               | `string`                                     | `'en'`                  | The language shown to the visitor, such as `'EN'`.                                                                                                                                              |
+| `salesChannel`           | `'headless' \| 'hydrogen'`                   | `'headless'`            | The sales channel the events are reported under.                                                                                                                                                |
+| `tokens`                 | `() => { uniqueToken?, visitToken? }`        | None                    | Returns the visitor and session tokens your site read itself. A field left unset or empty is read by the SDK. See [Session tokens](#session-tokens).                                            |
+| `customerPrivacyTimeout` | `number`                                     | `3000`                  | How long, in milliseconds, the first send waits for Shopify's Customer Privacy API to hold the visitor's consent and tokens. `0` sends without waiting. See [Session tokens](#session-tokens).  |
+| `defer`                  | `false \| 'idle' \| 'interaction' \| number` | `false`                 | See [Loading SDKs later](/guides/providers/#loading-sdks-later).                                                                                                                                |
+| `events`                 | `string[] \| false`                          | All events              | The event names `track()` sends to it; `false` sends none. See [Routing events](/guides/events/#routing-events).                                                                                |
 
 ## Events
 
@@ -94,7 +95,26 @@ and a session token. By default the SDK reads them from Shopify's Customer
 Privacy API (`window.Shopify.customerPrivacy`), which the
 [Shopify Customer Privacy adapter](/guides/adapters/shopify/) loads, and
 otherwise from the deprecated `_shopify_y` and `_shopify_s` cookies, which
-Shopify no longer sets.
+Shopify no longer sets. Version 0.1 of the Customer Privacy API does not expose
+the tokens; the adapter loads version 0.2, which does.
+
+Version 0.2 has the tokens only once Shopify has stored the visitor's consent,
+which takes a request to Shopify. So the first page view or event is held until
+Shopify's script reports `Shopify.customerPrivacy.consentStatus` as `'loaded'`
+or dispatches `visitorConsentCollected` on the document, and is then sent with
+the tokens. This includes the page view ConsentLayer replays when analytics
+consent is granted. If neither happens within `customerPrivacyTimeout`
+milliseconds, the held sends are made anyway, with whatever tokens the SDK can
+read.
+
+- The wait happens once. After it ends, sends are not delayed.
+- Holding a send does not delay other providers.
+- The tokens are read when the send is made, after the wait.
+- If analytics consent is withdrawn during the wait, the held sends are
+  dropped.
+- A store that does not use the Customer Privacy API and passes its tokens
+  with `tokens` has nothing to wait for. Set `customerPrivacyTimeout: 0` there;
+  otherwise the first send waits for the full timeout.
 
 If your server reads the tokens itself, for example from the
 `X-Shopify-UniqueToken` and `X-Shopify-VisitToken` headers of a Storefront API

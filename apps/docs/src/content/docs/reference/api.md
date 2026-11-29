@@ -1578,17 +1578,25 @@ page views as `PAGE_VIEW_2`, and `view_item`, `view_item_list`, `search` and
 `ADD_TO_CART`; other events are ignored. Not part of the script-tag build. See
 [Shopify Analytics](/guides/providers/shopify/).
 
-| Option         | Type                               | Default      | Description                                                                                        |
-| -------------- | ---------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
-| `shopId`       | `string \| undefined`              |              | **Required.** `gid://shopify/Shop/<id>` or the numeric ID. `undefined` or `''` turns it off.       |
-| `currency`     | `CurrencyCode`                     |              | **Required.** The store's currency.                                                                |
-| `shopDomain`   | `string`                           |              | The domain events are posted to. Unset, Shopify's Monorail host.                                   |
-| `storefrontId` | `string`                           | `'0'`        | The storefront ID of the sales channel.                                                            |
-| `language`     | `LanguageCode`                     | `'en'`       | The language shown to the visitor.                                                                 |
-| `salesChannel` | `'headless' \| 'hydrogen'`         | `'headless'` | The sales channel the events are reported under.                                                   |
-| `tokens`       | `() => ShopifyTokens \| undefined` |              | Returns `{ uniqueToken?, visitToken? }`; a field left unset or empty is read by the SDK.           |
-| `defer`        | `LoadTiming`                       | `false`      | When to load the SDK. See [`AnalyticsPlugin`](#analyticsplugin).                                   |
-| `events`       | `string[] \| false`                | all events   | The event names sent; `false` sends none. An event whose `only` names the provider is always sent. |
+| Option                   | Type                               | Default      | Description                                                                                                                                                           |
+| ------------------------ | ---------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shopId`                 | `string \| undefined`              |              | **Required.** `gid://shopify/Shop/<id>` or the numeric ID. `undefined` or `''` turns it off.                                                                          |
+| `currency`               | `CurrencyCode`                     |              | **Required.** The store's currency.                                                                                                                                   |
+| `shopDomain`             | `string`                           |              | The domain events are posted to. Unset, Shopify's Monorail host.                                                                                                      |
+| `storefrontId`           | `string`                           | `'0'`        | The storefront ID of the sales channel.                                                                                                                               |
+| `language`               | `LanguageCode`                     | `'en'`       | The language shown to the visitor.                                                                                                                                    |
+| `salesChannel`           | `'headless' \| 'hydrogen'`         | `'headless'` | The sales channel the events are reported under.                                                                                                                      |
+| `tokens`                 | `() => ShopifyTokens \| undefined` |              | Returns `{ uniqueToken?, visitToken? }`; a field left unset or empty is read by the SDK.                                                                              |
+| `customerPrivacyTimeout` | `number`                           | `3000`       | How long, in milliseconds, the first page view or event waits for Shopify's Customer Privacy API to hold the visitor's consent and tokens. `0` sends without waiting. |
+| `defer`                  | `LoadTiming`                       | `false`      | When to load the SDK. See [`AnalyticsPlugin`](#analyticsplugin).                                                                                                      |
+| `events`                 | `string[] \| false`                | all events   | The event names sent; `false` sends none. An event whose `only` names the provider is always sent.                                                                    |
+
+The first send waits once, until `Shopify.customerPrivacy.consentStatus` is
+`'loaded'` or Shopify dispatches `visitorConsentCollected` on the document, or
+until `customerPrivacyTimeout` has passed, and then goes out with the visitor
+tokens the SDK reads at that moment. Sends held by the wait are dropped if
+analytics consent is withdrawn first. See
+[Session tokens](/guides/providers/shopify/#session-tokens).
 
 `options.providers.shopify` on an event accepts `cartId`, `customerId`,
 `collectionId`, `collectionHandle` and `canonicalUrl`. The types are exported
@@ -1719,10 +1727,18 @@ Privacy API. Pass it to `createAnalytics({ consent: { adapters } })`.
 | Option               | Type                                                                                             | Default    | Description                                                                                                                                                                                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `loadFeature`        | `boolean`                                                                                        | `true`     | Before reading or writing consent, loads Shopify's Customer Privacy script when `headlessStorefront.storefrontAccessToken` is set and `Shopify.customerPrivacy` is missing, then the `consent-tracking-api` feature through `Shopify.loadFeatures` when available. |
+| `version`            | `string`                                                                                         | `'0.2'`    | The version of Shopify's Customer Privacy script, used for the script URL and for `loadFeatures`. Version 0.1 does not expose the visitor tokens.                                                                                                                  |
+| `asyncConsent`       | `boolean`                                                                                        |            | Sets `asyncConsent` in `Shopify.customerPrivacy.config` before the script loads. A key already in `config` is kept.                                                                                                                                                |
+| `asyncVisitorState`  | `boolean`                                                                                        |            | Sets `asyncVisitorState` in `Shopify.customerPrivacy.config` before the script loads. A key already in `config` is kept.                                                                                                                                           |
 | `canBootstrap`       | `() => boolean`                                                                                  |            | Return `false` to skip reading Shopify's consent during bootstrap.                                                                                                                                                                                                 |
 | `headlessStorefront` | `{ storefrontAccessToken?: string; checkoutRootDomain?: string; storefrontRootDomain?: string }` |            | Required off Shopify-hosted themes. Applies only once `storefrontAccessToken` is set; then passed to `setTrackingConsent` with `headlessStorefront: true`.                                                                                                         |
 | `document`           | `Document`                                                                                       | `document` | The document that receives `visitorConsentCollected` events.                                                                                                                                                                                                       |
 | `window`             | `Window`                                                                                         | `window`   | The window that holds `Shopify`.                                                                                                                                                                                                                                   |
+
+When `headlessStorefront.storefrontAccessToken` is set, the adapter also writes
+`isHeadless: true` into `Shopify.customerPrivacy.config`. `apply` resolves once
+Shopify has answered `setTrackingConsent`; an error in the answer is reported to
+`onError` with the scope `consent-adapter`.
 
 The options type is exported as `ShopifyCustomerPrivacyOptions`.
 
@@ -1730,10 +1746,10 @@ The options type is exported as `ShopifyCustomerPrivacyOptions`.
 
 From `consentlayer/adapters/shopify`. Returns the URL of Shopify's Customer
 Privacy script, which the adapter loads on headless storefronts. Use it for a
-Content Security Policy or a preload hint.
+Content Security Policy or a preload hint. `version` defaults to `'0.2'`.
 
 ```ts
-function getShopifyCustomerPrivacyScriptUrl(): string
+function getShopifyCustomerPrivacyScriptUrl(version?: string): string
 ```
 
 ### `tcf(options?)`
