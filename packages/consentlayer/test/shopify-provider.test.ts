@@ -185,12 +185,16 @@ describe('shopify', () => {
 })
 
 describe('shopify waiting for the Customer Privacy API', () => {
-  const customerPrivacy = (consentStatus?: string) => {
+  const customerPrivacy = (consentStatus?: string, analytics = 'yes') => {
+    const hasTokens = () => privacy.consentStatus === 'loaded' && privacy.analytics !== 'no'
     const privacy = {
       consentStatus,
+      analytics,
+      currentVisitorConsent: () => ({ analytics: privacy.analytics }),
+      analyticsProcessingAllowed: () => privacy.analytics !== 'no',
       __internal: {
-        uniqueToken: () => (privacy.consentStatus === 'loaded' ? 'unique-1' : ''),
-        visitToken: () => (privacy.consentStatus === 'loaded' ? 'visit-1' : ''),
+        uniqueToken: () => (hasTokens() ? 'unique-1' : ''),
+        visitToken: () => (hasTokens() ? 'visit-1' : ''),
       },
     }
     Reflect.set(window, 'Shopify', { customerPrivacy: privacy })
@@ -245,6 +249,39 @@ describe('shopify waiting for the Customer Privacy API', () => {
     expect(vi.getTimerCount()).toBe(idle)
   })
 
+  it('keeps holding a returning visitor until Shopify records the new analytics choice', async () => {
+    const privacy = customerPrivacy('loaded', 'no')
+    const manager = await start(shopify(store))
+    const idle = vi.getTimerCount()
+
+    await manager.page()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(idle + 1)
+
+    document.dispatchEvent(new Event('consentTrackingApiLoaded'))
+    consentCollected()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    privacy.analytics = 'yes'
+    consentCollected()
+    await sentCount(1)
+    expect(custom(lastEvents())).toMatchObject({ unique_token: 'unique-1', deprecated_visit_token: 'visit-1' })
+    expect(vi.getTimerCount()).toBe(idle)
+  })
+
+  it('sends without tokens after the deadline when Shopify keeps analytics declined', async () => {
+    customerPrivacy('loaded', 'no')
+    const manager = await start(shopify(store))
+    await manager.page()
+    await vi.advanceTimersByTimeAsync(2999)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1)
+    await sentCount(1)
+    expect(custom(lastEvents())).toMatchObject({ unique_token: '', deprecated_visit_token: '' })
+  })
+
   it('sends after 3 seconds when Shopify never loads', async () => {
     const manager = await start(shopify(store))
     const idle = vi.getTimerCount()
@@ -277,12 +314,13 @@ describe('shopify waiting for the Customer Privacy API', () => {
   })
 
   it('waits once: held calls go out in order and later ones go out at once', async () => {
-    customerPrivacy('loading')
+    const privacy = customerPrivacy('loading')
     const manager = await start(shopify(store))
     await manager.page()
     await manager.track('search', { search_term: 'boots' })
     expect(fetchMock).not.toHaveBeenCalled()
 
+    privacy.consentStatus = 'loaded'
     consentCollected()
     await sentCount(2)
     expect(eventNames()).toEqual(['page_rendered', 'search_submitted'])
@@ -325,6 +363,7 @@ describe('shopify waiting for the Customer Privacy API', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(idle + 1)
 
+    customerPrivacy('loaded')
     consentCollected()
     await sentCount(1)
   })
@@ -345,11 +384,12 @@ describe('shopify waiting for the Customer Privacy API', () => {
   })
 
   it('sends a held call with the consent the visitor has now', async () => {
-    customerPrivacy('loading')
+    const privacy = customerPrivacy('loading')
     const manager = await start(shopify(store), { ...analyticsOnly, marketing: true })
     await manager.page()
 
     await manager.updateConsent(analyticsOnly)
+    privacy.consentStatus = 'loaded'
     consentCollected()
     await sentCount(1)
     expect(custom(lastEvents())).toMatchObject({ marketing_allowed: false, sale_of_data_allowed: false })

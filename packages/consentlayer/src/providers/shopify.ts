@@ -78,8 +78,14 @@ const toProduct = (item: EcommerceItem): ShopifyAnalyticsProduct => ({
 
 const DEFAULT_CUSTOMER_PRIVACY_TIMEOUT = 3000
 
-const customerPrivacyLoaded = () =>
-  typeof window !== 'undefined' && window.Shopify?.customerPrivacy?.consentStatus === 'loaded'
+const customerPrivacyReady = () => {
+  const privacy = typeof window === 'undefined' ? undefined : window.Shopify?.customerPrivacy
+  return (
+    privacy?.consentStatus === 'loaded' &&
+    privacy.currentVisitorConsent?.().analytics !== 'no' &&
+    privacy.analyticsProcessingAllowed?.() === true
+  )
+}
 
 type Gate = { controller: AbortController; open: boolean; opened: Promise<void> }
 
@@ -87,7 +93,7 @@ const createGate = (timeout: number): Gate => {
   const controller = new AbortController()
   const gate: Gate = {
     controller,
-    open: typeof document === 'undefined' || customerPrivacyLoaded(),
+    open: typeof document === 'undefined' || customerPrivacyReady(),
     opened: Promise.resolve(),
   }
   if (gate.open) return gate
@@ -95,15 +101,15 @@ const createGate = (timeout: number): Gate => {
     const finish = () => {
       clearTimeout(timer)
       document.removeEventListener(SHOPIFY_API_LOADED, check)
-      document.removeEventListener(SHOPIFY_CONSENT_COLLECTED, finish)
+      document.removeEventListener(SHOPIFY_CONSENT_COLLECTED, check)
       controller.signal.removeEventListener('abort', finish)
       gate.open = true
       resolve()
     }
-    const check = () => customerPrivacyLoaded() && finish()
+    const check = () => customerPrivacyReady() && finish()
     const timer = setTimeout(finish, timeout)
     document.addEventListener(SHOPIFY_API_LOADED, check)
-    document.addEventListener(SHOPIFY_CONSENT_COLLECTED, finish)
+    document.addEventListener(SHOPIFY_CONSENT_COLLECTED, check)
     controller.signal.addEventListener('abort', finish)
   })
   return gate

@@ -1592,8 +1592,9 @@ page views as `PAGE_VIEW_2`, and `view_item`, `view_item_list`, `search` and
 | `events`                 | `string[] \| false`                | all events   | The event names sent; `false` sends none. An event whose `only` names the provider is always sent.                                                                    |
 
 The first send waits once, until `Shopify.customerPrivacy.consentStatus` is
-`'loaded'` or Shopify dispatches `visitorConsentCollected` on the document, or
-until `customerPrivacyTimeout` has passed, and then goes out with the visitor
+`'loaded'` and Shopify allows analytics processing (checked at once and on the
+`consentTrackingApiLoaded` and `visitorConsentCollected` events on the document),
+or until `customerPrivacyTimeout` has passed, and then goes out with the visitor
 tokens the SDK reads at that moment. Sends held by the wait are dropped if
 analytics consent is withdrawn first. See
 [Session tokens](/guides/providers/shopify/#session-tokens).

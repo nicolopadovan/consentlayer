@@ -295,10 +295,13 @@ redacted referrer, and the title. The visitor and session tokens come from
 with marketing consent and `sale_of_data` not `false`.
 
 The first `page` or `track` call creates one wait for the page lifecycle. It
-ends when `Shopify.customerPrivacy.consentStatus` is `'loaded'` (checked at once
-and when `consentTrackingApiLoaded` fires), when `visitorConsentCollected` fires
-on the document, when `customerPrivacyTimeout` (default `3000` ms) has passed or
-when `teardown` cancels it. `0` creates no wait. Calls made during the wait
+ends when `Shopify.customerPrivacy.consentStatus` is `'loaded'`,
+`currentVisitorConsent().analytics` is not `'no'` and `analyticsProcessingAllowed()`
+returns `true` (checked at once and again when `consentTrackingApiLoaded` or
+`visitorConsentCollected` fires on the document), when `customerPrivacyTimeout`
+(default `3000` ms) has passed or when `teardown` cancels it. The status alone is
+not enough: a stored consent makes it `'loaded'` when the script initialises,
+before `setTrackingConsent` has stored a new choice. `0` creates no wait. Calls made during the wait
 return at once and send afterwards, each with the latest consent and the tokens
 read at that moment, so the hooks never block other providers. The listeners and
 the timer are removed when the wait ends.

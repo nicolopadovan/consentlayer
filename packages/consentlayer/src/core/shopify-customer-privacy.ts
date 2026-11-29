@@ -16,8 +16,13 @@ export type ShopifyCustomerPrivacyConfig = {
 
 type ShopifyCustomerPrivacy = {
   config?: ShopifyCustomerPrivacyConfig
-  /** `'loaded'` once the script holds the visitor's consent, which is when its visitor tokens become readable. */
+  /**
+   * `'loaded'` once the script holds the visitor's consent. A returning visitor's stored consent makes it `'loaded'`
+   * when the script initialises, before `setTrackingConsent` has stored a new choice.
+   */
   consentStatus?: string
+  /** `false` while the stored consent declines analytics; the visitor tokens are readable only when it is `true`. */
+  analyticsProcessingAllowed?: () => boolean
   setTrackingConsent?: (
     args:
       | boolean

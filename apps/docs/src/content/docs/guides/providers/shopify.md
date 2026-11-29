@@ -101,11 +101,23 @@ the tokens; the adapter loads version 0.2, which does.
 Version 0.2 has the tokens only once Shopify has stored the visitor's consent,
 which takes a request to Shopify. So the first page view or event is held until
 Shopify's script reports `Shopify.customerPrivacy.consentStatus` as `'loaded'`
-or dispatches `visitorConsentCollected` on the document, and is then sent with
-the tokens. This includes the page view ConsentLayer replays when analytics
-consent is granted. If neither happens within `customerPrivacyTimeout`
-milliseconds, the held sends are made anyway, with whatever tokens the SDK can
-read.
+and allows analytics processing: `currentVisitorConsent().analytics` is not
+`'no'` and `analyticsProcessingAllowed()` returns `true`. ConsentLayer checks
+this when the wait starts and again on each `consentTrackingApiLoaded` and
+`visitorConsentCollected` event on the document, then sends with the tokens.
+This includes the page view ConsentLayer replays when analytics consent is
+granted. If it does not happen within `customerPrivacyTimeout` milliseconds,
+the held sends are made anyway, with whatever tokens the SDK can read.
+
+<details>
+<summary>Why `'loaded'` alone is not enough</summary>
+
+A returning visitor's stored consent makes the script report `'loaded'` as soon
+as it initialises. If that stored choice declined analytics, no tokens are
+readable until `setTrackingConsent` has recorded the new choice, so ConsentLayer
+keeps holding until Shopify allows analytics processing.
+
+</details>
 
 - The wait happens once. After it ends, sends are not delayed.
 - Holding a send does not delay other providers.
