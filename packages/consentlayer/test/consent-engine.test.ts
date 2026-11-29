@@ -229,7 +229,101 @@ describe('Shopify Customer Privacy sync', () => {
       headlessStorefront: { storefrontAccessToken: 'tok' },
     })
     void headless.bootstrap?.()
+    expect(getShopifyCustomerPrivacyScriptUrl()).toBe(
+      'https://cdn.shopify.com/shopifycloud/consent-tracking-api/v0.2/consent-tracking-api.js',
+    )
     expect([...document.scripts].map((script) => script.src)).toContain(getShopifyCustomerPrivacyScriptUrl())
+  })
+
+  it('asks Shopify for the 0.2 consent feature, or the version set', async () => {
+    const loadFeatures = vi.fn((_features: unknown, done: () => void) => done())
+    const setTrackingConsent = vi.fn((_args: unknown, done?: () => void) => done?.())
+    const win = { Shopify: { loadFeatures, customerPrivacy: { setTrackingConsent } } } as unknown as Window
+    const consent = { preferences: false, analytics: true, marketing: false }
+
+    await shopifyCustomerPrivacy({ window: win, document }).apply?.(consent)
+    expect(loadFeatures).toHaveBeenLastCalledWith(
+      [{ name: 'consent-tracking-api', version: '0.2' }],
+      expect.any(Function),
+    )
+
+    await shopifyCustomerPrivacy({ window: win, document, version: '1.0' }).apply?.(consent)
+    expect(loadFeatures).toHaveBeenLastCalledWith(
+      [{ name: 'consent-tracking-api', version: '1.0' }],
+      expect.any(Function),
+    )
+    expect(getShopifyCustomerPrivacyScriptUrl('1.0')).toBe(
+      'https://cdn.shopify.com/shopifycloud/consent-tracking-api/v1.0/consent-tracking-api.js',
+    )
+  })
+
+  it('writes the config the script reads before it loads, keeping what the page set', async () => {
+    let atLoad: unknown
+    const config = { consentDomain: 'shop.example' }
+    const win = {
+      Shopify: {
+        customerPrivacy: { setTrackingConsent: vi.fn((_args: unknown, done?: () => void) => done?.()), config },
+        loadFeatures: vi.fn((_features: unknown, done: () => void) => {
+          atLoad = structuredClone(config)
+          done()
+        }),
+      },
+    } as unknown as Window
+    const adapter = shopifyCustomerPrivacy({
+      window: win,
+      document,
+      asyncConsent: true,
+      asyncVisitorState: false,
+      headlessStorefront: { storefrontAccessToken: 'tok' },
+    })
+    await adapter.apply?.({ preferences: false, analytics: true, marketing: false })
+    expect(atLoad).toEqual({
+      consentDomain: 'shop.example',
+      isHeadless: true,
+      asyncConsent: true,
+      asyncVisitorState: false,
+    })
+  })
+
+  it('writes the config before the headless script is added', () => {
+    const win = {} as Window
+    let atInsert: unknown
+    const append = vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
+      atInsert = structuredClone((win.Shopify?.customerPrivacy as { config?: unknown } | undefined)?.config)
+      return node
+    })
+    void shopifyCustomerPrivacy({
+      window: win,
+      document,
+      version: '9.9',
+      asyncConsent: true,
+      asyncVisitorState: true,
+      headlessStorefront: { storefrontAccessToken: 'tok' },
+    }).bootstrap?.()
+    append.mockRestore()
+    expect(atInsert).toEqual({ isHeadless: true, asyncConsent: true, asyncVisitorState: true })
+    expect(getShopifyCustomerPrivacyScriptUrl('9.9')).toContain('/v9.9/')
+  })
+
+  it('reports a failed setTrackingConsent to onError', async () => {
+    const setTrackingConsent = vi.fn((_args: unknown, done?: (error?: unknown) => void) =>
+      done?.({ error: 'Server error', statusCode: 500 }),
+    )
+    const win = { Shopify: { customerPrivacy: { setTrackingConsent } } } as unknown as Window
+    const onError = vi.fn()
+    const engine = createConsentEngine({
+      adapters: [shopifyCustomerPrivacy({ loadFeature: false, window: win, document })],
+      onError,
+    })
+    await engine.setConsent({ preferences: false, analytics: true, marketing: false })
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: 'consent-adapter',
+        providerId: 'shopify-customer-privacy',
+        cause: new Error('Server error', { cause: { error: 'Server error', statusCode: 500 } }),
+      }),
+    )
+    engine.destroy()
   })
 
   it('stays on the hosted-theme call while the storefront token is unset', async () => {
