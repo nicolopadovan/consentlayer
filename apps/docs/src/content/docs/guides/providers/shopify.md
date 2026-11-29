@@ -3,6 +3,12 @@ title: Shopify Analytics
 description: "shopify() sends a headless storefront's page views and shopping events to Shopify Analytics, after analytics consent."
 ---
 
+:::note[Prerelease]
+`shopify()` ships in ConsentLayer 1.6.0, which is in prerelease. Install it
+with `npm install consentlayer@next`; `consentlayer@latest` (1.5.1) does not
+include it.
+:::
+
 `shopify()` from `consentlayer/providers/shopify` sends the page views and
 shopping events of a headless storefront to Shopify Analytics, so they appear
 in the Shopify admin's reports next to the orders placed in Shopify's checkout.
