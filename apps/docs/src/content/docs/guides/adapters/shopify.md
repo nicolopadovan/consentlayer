@@ -32,13 +32,16 @@ ignored; on a headless storefront it is set and the headless options apply.
 
 ## Options
 
-| Option               | Type                                                                     | Default               | Description                                                                                                                                                                                                                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loadFeature`        | `boolean`                                                                | `true`                | Before reading or writing consent, loads Shopify's Customer Privacy script on a headless storefront (when `storefrontAccessToken` is set and `Shopify.customerPrivacy` is missing), then calls `Shopify.loadFeatures([{ name: 'consent-tracking-api', version: '0.1' }])` when available. `false` skips both. |
-| `headlessStorefront` | `{ checkoutRootDomain?, storefrontRootDomain?, storefrontAccessToken? }` | None                  | Required off Shopify-hosted themes. Applies only once `storefrontAccessToken` is set, so you can pass the environment variable directly; then passed to `setTrackingConsent` with `headlessStorefront: true`.                                                                                                 |
-| `canBootstrap`       | `() => boolean`                                                          | None                  | Returning `false` skips reading Shopify's existing choice at bootstrap.                                                                                                                                                                                                                                       |
-| `document`           | `Document`                                                               | The global `document` | The document to listen on.                                                                                                                                                                                                                                                                                    |
-| `window`             | `Window`                                                                 | The global `window`   | The window that holds `Shopify`.                                                                                                                                                                                                                                                                              |
+| Option               | Type                                                                     | Default               | Description                                                                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `loadFeature`        | `boolean`                                                                | `true`                | Before reading or writing consent, loads Shopify's Customer Privacy script on a headless storefront (when `storefrontAccessToken` is set and `Shopify.customerPrivacy` is missing), then calls `Shopify.loadFeatures([{ name: 'consent-tracking-api', version }])` when available. `false` skips both. |
+| `version`            | `string`                                                                 | `'0.2'`               | The version of Shopify's Customer Privacy script, used for the script URL and for `loadFeatures`. Version 0.1 does not expose the visitor tokens that the [`shopify()` provider](/guides/providers/shopify/) sends.                                                                                    |
+| `asyncConsent`       | `boolean`                                                                | None                  | Sets `asyncConsent` in `Shopify.customerPrivacy.config` before the script loads. The script then reports `consentStatus` as `'loading'` and then `'loaded'` once it holds the visitor's consent. Hydrogen sets it on headless storefronts.                                                             |
+| `asyncVisitorState`  | `boolean`                                                                | None                  | Sets `asyncVisitorState` in `Shopify.customerPrivacy.config` before the script loads. Hydrogen sets it, with `asyncConsent`, on headless storefronts.                                                                                                                                                  |
+| `headlessStorefront` | `{ checkoutRootDomain?, storefrontRootDomain?, storefrontAccessToken? }` | None                  | Required off Shopify-hosted themes. Applies only once `storefrontAccessToken` is set, so you can pass the environment variable directly; then passed to `setTrackingConsent` with `headlessStorefront: true`.                                                                                          |
+| `canBootstrap`       | `() => boolean`                                                          | None                  | Returning `false` skips reading Shopify's existing choice at bootstrap.                                                                                                                                                                                                                                |
+| `document`           | `Document`                                                               | The global `document` | The document to listen on.                                                                                                                                                                                                                                                                             |
+| `window`             | `Window`                                                                 | The global `window`   | The window that holds `Shopify`.                                                                                                                                                                                                                                                                       |
 
 Shopify reports consent as strings. `granted`, `allow`, `accepted`, `yes` and
 `true` (case-insensitive) map to `true`; any other value maps to `false`. If
@@ -47,8 +50,39 @@ having chosen yet.
 
 On a headless storefront the adapter loads Shopify's script from
 `cdn.shopify.com` itself. Its URL is also returned by
-`getShopifyCustomerPrivacyScriptUrl()`, exported from the same entry point,
-for a Content Security Policy or a preload hint.
+`getShopifyCustomerPrivacyScriptUrl(version)`, exported from the same entry
+point, for a Content Security Policy or a preload hint. `version` defaults to
+`'0.2'`.
+
+## Configuration
+
+Shopify's script reads `Shopify.customerPrivacy.config` while it loads. Before
+it loads, the adapter writes the options you set into that object:
+`asyncConsent` and `asyncVisitorState` as given, and `isHeadless: true` when
+`headlessStorefront.storefrontAccessToken` is set. A key that is already in
+`config`, such as one your storefront wrote, is kept and not overwritten. The
+adapter writes the configuration even when `loadFeature` is `false`.
+
+For a headless storefront that follows Hydrogen's setup:
+
+```ts
+shopifyCustomerPrivacy({
+  headlessStorefront: { storefrontAccessToken: process.env.NEXT_PUBLIC_SHOPIFY_PUBLIC_ACCESS_TOKEN },
+  asyncConsent: true,
+  asyncVisitorState: true,
+})
+```
+
+## Storing the choice
+
+A choice is written with `setTrackingConsent()`, which makes a request to
+Shopify. The adapter waits for the request to finish. If Shopify answers with
+an error, it is reported to [`onError`](/guides/providers/#errors) with the
+scope `consent-adapter`; the choice itself stays stored in ConsentLayer. When
+the request completes, Shopify sets `consentStatus` to `'loaded'` and dispatches
+`visitorConsentCollected`, which the
+[`shopify()` provider](/guides/providers/shopify/#session-tokens) waits for
+before its first send.
 
 To send a headless storefront's page views and shopping events to Shopify
 Analytics, use the [`shopify()` provider](/guides/providers/shopify/). It reads
